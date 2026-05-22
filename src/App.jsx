@@ -8,6 +8,7 @@ export default function App() {
   const [isShaking, setIsShaking] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [showControls, setShowControls] = useState(true);
+  const [deferredPrompt, setDeferredPrompt] = useState(null);
   
   // Pattern 5x5 grid state (true/false)
   const [pattern, setPattern] = useState(
@@ -60,6 +61,26 @@ export default function App() {
   useEffect(() => {
     window.scrollTo(0, 0);
   }, []);
+
+  // PWA Install Prompt
+  useEffect(() => {
+    const handleBeforeInstallPrompt = (e) => {
+      e.preventDefault();
+      setDeferredPrompt(e);
+    };
+    window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+    return () => window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+  }, []);
+
+  const handleDownloadApp = async () => {
+    if (deferredPrompt) {
+      deferredPrompt.prompt();
+      const { outcome } = await deferredPrompt.userChoice;
+      if (outcome === 'accepted') {
+        setDeferredPrompt(null);
+      }
+    }
+  };
 
   const getLetterForNumber = (num) => {
     if (num < 1 || num > TOTAL_BALLS) return '';
@@ -204,7 +225,7 @@ export default function App() {
             className="d-flex gap-3"
             style={{
               transition: 'all 0.35s cubic-bezier(0.25, 0.8, 0.25, 1)',
-              width: showControls ? '224px' : '0px',
+              maxWidth: showControls ? '500px' : '0px',
               opacity: showControls ? 1 : 0,
               transform: showControls ? 'scale(1) translateX(0)' : 'scale(0.7) translateX(-40px)',
               pointerEvents: showControls ? 'auto' : 'none',
@@ -256,6 +277,30 @@ export default function App() {
             >
               <i className={`bi ${isFullscreen ? 'bi-fullscreen-exit' : 'bi-fullscreen'} fs-3`}></i>
             </button>
+
+            {/* Download/Install Button */}
+            {deferredPrompt && (
+              <button
+                type="button"
+                className="shadow-lg fw-bold"
+                onClick={handleDownloadApp}
+                style={{
+                  width: '64px',
+                  height: '64px',
+                  backgroundColor: '#ffc107',
+                  color: '#000',
+                  border: 'solid white 2px',
+                  borderRadius: '12px',
+                  display: 'flex',
+                  justifyContent: 'center',
+                  alignItems: 'center',
+                  cursor: 'pointer',
+                }}
+                title="Download App"
+              >
+                <i className="bi bi-download fs-3"></i>
+              </button>
+            )}
 
             {/* Restart Button */}
             <button
@@ -458,24 +503,24 @@ export default function App() {
           </section>
 
           {/* Section 2: Game Grid */}
-          <section id="game" className="snap-center flex justify-center items-center h-screen w-full">
-            <div className="flex flex-row">
+          <section id="game" className="snap-center p-5 flex justify-center items-center h-screen w-full px-8 lg:px-16 py-8">
+            <div className="flex flex-row w-full h-[85vh]">
               
               {/* Left Column: B-I-N-G-O letters */}
-              <div className="grid grid-cols-1 grid-rows-5 w-64 py-8 ps-4 pe-2 gap-2 bg-green-900 rounded-l-2xl shadow-lg">
+              <div className="flex flex-col w-32 md:w-48 py-4 ps-4 pe-2 gap-2 bg-green-900 rounded-l-2xl shadow-lg">
                 {['B', 'I', 'N', 'G', 'O'].map((letter) => (
                   <div 
                     key={letter} 
-                    className="text-white text-center text-2xl flex justify-center items-center h-32 py-8 font-bold"
+                    className="text-white text-center flex-1 flex justify-center items-center font-bold"
                   >
-                    <div className="text-7xl drop-shadow-lg">{letter}</div>
+                    <div className="text-6xl md:text-7xl drop-shadow-lg">{letter}</div>
                   </div>
                 ))}
               </div>
 
               {/* Right Column: Game Grid numbers */}
               <div 
-                className="rounded-r-2xl grid grid-cols-[repeat(15,_minmax(0,_1fr))] grid-rows-5 gap-2 w-full ps-2 pe-16 py-8 bg-green-950 shadow-lg p-2" 
+                className="rounded-r-2xl grid grid-cols-[repeat(15,_minmax(0,_1fr))] grid-rows-5 gap-1 md:gap-2 w-full ps-2 pe-4 md:pe-8 py-4 bg-green-950 shadow-lg p-2" 
                 id="grid"
               >
                 {Array.from({ length: TOTAL_BALLS }, (_, i) => i + 1).map((num) => {
@@ -483,14 +528,14 @@ export default function App() {
                   return (
                     <div
                       key={num}
-                      className={`number-container ${isCalled ? 'called' : ''}`}
+                      className={`number-container w-full h-full ${isCalled ? 'called' : ''}`}
                       id={`ball-${num}`}
                       style={{
                         opacity: 1,
                         transform: 'scale(1)',
                       }}
                     >
-                      <span className="text-6xl font-bold p-8 text">{num}</span>
+                      <span className="text-3xl lg:text-5xl xl:text-6xl font-bold text">{num}</span>
                     </div>
                   );
                 })}

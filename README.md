@@ -18,11 +18,3 @@ npm run dev
 ```
 
 Open http://localhost:5173 to see the game in action.
-
-## Why this project?
-
-It served as a fun, hands‑on assignment to practice modern web technologies and was later demonstrated during our school's foundation day celebration, highlighting what a small team can deliver with a polished UI.
-
----
-
-_Built with love for the school community._
